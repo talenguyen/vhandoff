@@ -33,9 +33,16 @@ def _epoch(ts):
         return None
 
 
+# vhandoff runs git by itself from hooks, in whatever repo a session is in: keep repo config from making git run
+# programs (fsmonitor, hooks, external diff) and from writing lock files while it only reads.
+GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.untrackedCache=false",
+            "-c", "diff.external=", "-c", "protocol.allow=never", "--no-optional-locks"]
+
+
 def _git(root, *a):
     try:
-        r = subprocess.run(["git", "-C", root, *a], capture_output=True, text=True, timeout=20)
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+        r = subprocess.run(["git", *GIT_SAFE, "-C", root, *a], capture_output=True, text=True, timeout=20, env=env)
         return r.stdout if r.returncode == 0 else None
     except Exception:
         return None
