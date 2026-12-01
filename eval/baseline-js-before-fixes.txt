@@ -1,0 +1,47 @@
+    j17_tiny_bool_flip_reverted files stale index.js | 1 of 1 edit(s) no longer in the file: 'rejectOnClear = true}
+    j17_tiny_bool_flip_reverted drift stale 1 commit(s) landed after the session ended | 73a4bb9 mate
+    j20_jsdoc_reindent files ok index.d.ts | 1 edit(s) still present, committed
+    j20_jsdoc_reindent drift stale 1 commit(s) landed after the session ended | f6ba2d2 fmt
+    j21_package_json_reformatted files ok package.json | 1 edit(s) still present, committed
+    j21_package_json_reformatted drift stale 1 commit(s) landed after the session ended | c39d8de reindent
+    j22_replace_all_partially_reverted files unverified index.js | edit too small to check reliably: 'inFlight' is short and oc
+    j22_replace_all_partially_reverted drift stale 1 commit(s) landed after the session ended | 9d5dd86 mate partial revert
+    j23_line_extended_by_teammate files stale index.js | 1 of 1 edit(s) no longer in the file: only 1/2 lines remain
+    j23_line_extended_by_teammate drift stale 1 commit(s) landed after the session ended | af985bb mate
+    j26_identifier_renamed_longer files stale index.d.ts | 1 of 1 edit(s) no longer in the file: only 1/2 lines remain
+    j26_identifier_renamed_longer drift stale 1 commit(s) landed after the session ended | deba0c7 rename
+    j27_run_vs_test_alias failing rerun npm run lint | failed in session; output may be outdated: Exit code 1
+PASS      j01_tabbed_multiline_edit              ok
+PASS      j02_version_bump_then_other_bump       stale
+PASS      j03_script_reverted                    stale
+PASS      j04_dts_overload_present               ok
+PASS      j05_npm_test_failed                    rerun
+PASS      j06_npm_test_failed_then_passed        
+PASS      j07_tabs_to_spaces                     ok
+PASS      j08_new_test_file_deleted              stale
+PASS      j09_revert_commit                      stale
+PASS      j09_revert_commit                      stale
+PASS      j10_todo_add_test_missing_file         ok
+PASS      j11_todo_package_json_pending          unverified
+PASS      j12_npm_install_failed                 rerun
+PASS      j13_cat_source_not_failure             
+PASS      j13_cat_source_not_failure             
+PASS      j14_absolute_other_checkout            ok
+PASS      j15_backtick_unicode_edit              ok
+PASS      j16_dirty_package_lock                 stale
+PASS      j16_dirty_package_lock                 stale
+PASS      j17_tiny_bool_flip_reverted            stale
+PASS      j20_jsdoc_reindent                     ok
+PASS      j21_package_json_reformatted           ok
+PASS      j22_replace_all_partially_reverted     unverified
+PASS      j23_line_extended_by_teammate          stale
+PASS      j26_identifier_renamed_longer          stale
+PASS      j27_run_vs_test_alias                  rerun
+PASS      j28_failed_cmd_printed_stack_but_ok    
+
+27 checks: 27 pass, 0 WRONG, 0 unhelpful, 0 missing
+wrong-verdict rate: 0%   (wrong+missing+unhelpful: 0%)
+
+# Note: this file is the run BEFORE the hold-out batch h01-h06 existed (27 checks, 0 wrong).
+# The hold-out run (before the fix) found 1 wrong claim (h03: heredoc-written file reported as "changes the session did not make")
+# and 1 misleading claim (h06: path outside repo reported "stale: file no longer exists"); both fixed in verify.py.

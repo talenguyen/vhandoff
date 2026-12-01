@@ -1,0 +1,5 @@
+include LICENSE README.md sample-output.txt sample-hooks-output.txt demo.py demo_hooks.py
+recursive-include skill *.md
+recursive-include tests *.py *.jsonl NOTICE*
+prune eval
+global-exclude __pycache__ *.pyc

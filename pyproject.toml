@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vhandoff"
+version = "0.1.0"
+description = "Verified session handoff: check what a Claude Code or Codex session claims against the real git repo."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["claude-code", "handoff", "agents", "git", "context"]
+classifiers = ["Programming Language :: Python :: 3", "Environment :: Console"]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/talenguyen/vhandoff"
+
+[project.scripts]
+vhandoff = "vhandoff.cli:main"
+
+[tool.setuptools]
+packages = ["vhandoff", "vhandoff.parsers"]

@@ -1,0 +1,40 @@
+1) context fills up -> PreCompact fires:  brief stored
+2) a teammate pushes while compaction runs...
+3) SessionStart(compact) fires -> this is injected into the new context:
+
+vhandoff: verified handoff brief, re-checked against the repo just now.
+
+# Handoff brief
+
+**Goal:** Add rate limiting to the API handler
+
+Checks: 3 ok, 5 stale, 1 to re-run, 4 unverified.
+Trust [ok]. Re-check [STALE]/[RE-RUN]. [unverified] is the previous agent's word only.
+
+## Files touched
+- [ok] app.py — 1 edit(s) still present, committed
+- [STALE] config.py — 1 of 1 edit(s) no longer in the file: 'LIMIT = 250'
+- [STALE] scratch_notes.md — file no longer exists (deleted or renamed)
+- [ok] ratelimit.py — 1 edit(s) still present, committed
+
+## Open TODOs
+- [STALE] [in_progress] Implement token bucket in ratelimit.py — ratelimit.py exists and has no TODO/FIXME markers, probably done
+- [ok] [pending] Create docs/limits.md — docs/limits.md still does not exist
+- [unverified] [pending] Update changelog
+
+## Failing commands
+- [RE-RUN] pytest -q — failed in session; output may be outdated: FAILED test_app.py::test_ok - Exit code 1
+
+## Drift since session
+- [STALE] 1 commit(s) landed after the session ended — e51c0f8 teammate: finish limiter
+- [STALE] uncommitted changes the session did not make: README.md — someone/something else edited the tree since
+
+## Decisions (from transcript)
+- [unverified] I decided to use a token bucket instead of a fixed window
+
+## Failed approaches (from transcript)
+- [unverified] The fixed window approach didn't work because bursts at the boundary slip through.
+
+## Next step (from transcript)
+- [unverified] Next step: wire config.py LIMIT into it.
+

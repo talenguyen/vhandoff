@@ -1,0 +1,23 @@
+PASS      s01_faithful_commit                    ok
+PASS      s02_reverted_later                     stale
+PASS      s02_reverted_later                     stale
+WRONG     s03_tiny_edit_value_reverted           ok (1 edit(s) still present, committed), wanted ['stale', 'unverified']
+WRONG     s04_formatter_reflow                   stale (1 of 1 edit(s) no longer in the file: only 1/2 lines remain), wanted ['ok', 'unverified']
+PASS      s05_file_renamed                       stale
+WRONG     s06_edit_chain                         stale (1 of 2 edit(s) no longer in the file: 'class ParamTypeBase:'), wanted ['ok']
+PASS      s07_delete_restored                    stale
+PASS      s08_write_then_mangled                 stale
+PASS      s09_write_small_tweak                  ok
+PASS      s10_failed_then_fixed                  rerun
+PASS      s11_failed_then_passed_in_session      
+WRONG     s12_todo_doc_exists_but_pending        stale (docs/api.rst exists and has no TODO/FIXME markers, probably done), wanted ['ok', 'unverified']
+PASS      s13_todo_marker_still_there            ok
+PASS      s14_todo_create_file_exists            stale
+WRONG     s15_absolute_paths_other_checkout      stale (file no longer exists (deleted or renamed)), wanted ['ok']
+PASS      s16_own_commit_odd_message             
+PASS      s17_dirty_foreign                      stale
+PASS      s17_dirty_foreign                      stale
+WRONG     s18_edit_old_text_back                 ok (1 edit(s) still present, committed), wanted ['stale', 'unverified']
+
+20 checks: 14 pass, 6 WRONG, 0 unhelpful, 0 missing
+wrong-verdict rate: 30%   (wrong+missing+unhelpful: 30%)
