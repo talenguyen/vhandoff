@@ -36,12 +36,18 @@ def _epoch(ts):
 # vhandoff runs git by itself from hooks, in whatever repo a session is in: keep repo config from making git run
 # programs (fsmonitor, hooks, external diff) and from writing lock files while it only reads.
 GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.untrackedCache=false",
-            "-c", "diff.external=", "-c", "protocol.allow=never", "--no-optional-locks"]
+            "-c", "diff.external=", "-c", "protocol.allow=never", "-c", "core.attributesFile=/dev/null",
+            "-c", "log.showSignature=false", "-c", "status.renames=false", "--no-optional-locks"]
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+# Attributes are read from the empty tree (git >= 2.40), so a repo's own .gitattributes cannot point git status at a
+# clean/smudge filter or textconv program defined in a repo-local .git/config (a repo shared with its .git folder).
+SAFE_ENV = {"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_ATTR_NOSYSTEM": "1", "GIT_ATTR_SOURCE": EMPTY_TREE}
 
 
 def _git(root, *a):
     try:
-        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+        env = {**os.environ, **SAFE_ENV}
         r = subprocess.run(["git", *GIT_SAFE, "-C", root, *a], capture_output=True, text=True, timeout=20, env=env)
         return r.stdout if r.returncode == 0 else None
     except Exception:

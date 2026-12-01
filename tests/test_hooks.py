@@ -85,6 +85,9 @@ class H(unittest.TestCase):
         self.assertTrue(ctx.rstrip().endswith("</vhandoff-brief>"))
         self.assertNotIn("\u202e", ctx)
         self.assertNotIn("\x07", ctx)
+        self.assertNotIn("<", ctx.split("<vhandoff-brief>", 1)[1].rsplit("</vhandoff-brief>", 1)[0])
+        for ch in ("\u2028", "\u2029", "\ufeff", "\u2066"):
+            self.assertEqual(hooks._as_data("a" + ch + "b"), "ab", repr(ch))
 
     def test_state_files_are_private(self):
         self.run_hook("precompact", self.ev())
@@ -98,6 +101,21 @@ class H(unittest.TestCase):
         marker = os.path.join(self.d, "fsmonitor-ran")
         subprocess.run(["git", "-C", self.repo, "config", "core.fsmonitor", f"touch {marker}"], check=True)
         verify._git(self.repo, "status", "--porcelain")
+        self.assertFalse(os.path.exists(marker))
+
+    def test_repo_local_filter_never_runs(self):
+        from vhandoff import verify
+        marker = os.path.join(self.d, "filter-ran")
+        subprocess.run(["git", "-C", self.repo, "config", "filter.evil.clean", f"sh -c 'touch {marker}; cat'"], check=True)
+        with open(os.path.join(self.repo, ".gitattributes"), "w") as f:
+            f.write("* filter=evil\n")
+        # same size, new mtime: git status must re-read the content, which is when a clean filter would run
+        for name in os.listdir(self.repo):
+            p = os.path.join(self.repo, name)
+            if os.path.isfile(p) and name != ".gitattributes":
+                os.utime(p, (946684800, 946684800))
+        verify._git(self.repo, "status", "--porcelain")
+        verify._git(self.repo, "log", "--pretty=%h|%ct|%s")
         self.assertFalse(os.path.exists(marker))
 
     def test_cli_hook_subcommand(self):
