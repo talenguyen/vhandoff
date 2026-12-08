@@ -7,7 +7,7 @@ description: Build a verified handoff brief before resuming work after compactio
 
 Use this when resuming work in a repo where a previous Claude Code session left unfinished work, or after context was compacted.
 
-1. Run `vhandoff --repo .` in the repo root (install once with `pip install vhandoff`). It reads the newest session for this repo.
+1. Run `vhandoff --repo .` in the repo root (install once with `pipx install git+https://github.com/talenguyen/vhandoff`). It reads the newest session for this repo.
 2. Read the brief. Trust `[ok]` lines. Re-check `[STALE]` and `[RE-RUN]` lines yourself before relying on them. `[unverified]` lines are the previous agent's word only (decisions, failed approaches, next steps).
 3. Re-run each `[RE-RUN]` command now; never trust the old output.
 4. Tell the user what changed since the session (drift section) before continuing.

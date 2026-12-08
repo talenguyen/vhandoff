@@ -7,7 +7,7 @@ Use it after context compaction, after an interruption, or when moving work betw
 ## Try it in under a minute
 
 ```bash
-pipx install vhandoff     # or: pip install vhandoff (the hooks below need `vhandoff` on your PATH)
+pipx install git+https://github.com/talenguyen/vhandoff     # the hooks below need `vhandoff` on your PATH
 cd your-repo
 vhandoff            # newest Claude Code or Codex session for this repo
 vhandoff path/to/session.jsonl --repo .
