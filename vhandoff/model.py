@@ -34,7 +34,10 @@ class Session:
     todos: list = field(default_factory=list)       # [{content,status}] last todo list
     notes: list = field(default_factory=list)       # (kind, text) from assistant prose
     last_user: str = ""
-    skipped: int = 0         # lines/events we could not understand (drift indicator)
+    skipped: int = 0         # records whose type we do not know (drift indicator)
+    types: dict = field(default_factory=dict)       # label -> count, every record seen (content-free census)
+    unknown: dict = field(default_factory=dict)     # type -> count, only the types we do not know
+    lines: dict = field(default_factory=dict)       # total / torn / non_object line counts
 
 
 NOTE_KEYS = [
@@ -53,19 +56,41 @@ def add_notes(s, text):
                 break
 
 
-def read_jsonl(path):
-    """Yield dict objects, skipping blank, torn or non-object lines."""
+def read_jsonl(path, stats=None):
+    """Yield dict objects, skipping blank, torn or non-object lines.
+    If `stats` is a dict it receives counts: total, torn, non_object."""
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
+            if stats is not None:
+                stats["total"] = stats.get("total", 0) + 1
             try:
                 ev = json.loads(line)
             except json.JSONDecodeError:
+                if stats is not None:
+                    stats["torn"] = stats.get("torn", 0) + 1
                 continue  # tolerate torn last line
             if isinstance(ev, dict):
                 yield ev
+            elif stats is not None:
+                stats["non_object"] = stats.get("non_object", 0) + 1
+
+
+_LABEL_OK = re.compile(r"[A-Za-z0-9_.:\-]{1,40}\Z")
+
+
+def label(*parts):
+    """Census label like 'attachment/hook_success'. Only short identifier-like strings are kept,
+    anything else (which could carry content) becomes '?', so a census never leaks session text."""
+    return "/".join(p if isinstance(p, str) and _LABEL_OK.match(p) else "?" for p in parts if p is not None)
+
+
+def tally(s, *parts):
+    k = label(*parts)
+    s.types[k] = s.types.get(k, 0) + 1
+    return k
 
 
 _EXIT = re.compile(r"(?:exit(?:ed)? (?:with )?code|exit code|exit status)[:\s]+(-?\d+)", re.I)

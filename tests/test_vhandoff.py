@@ -33,7 +33,7 @@ class T(unittest.TestCase):
     def test_todos_checked(self):
         fixture.drift(self.repo)
         c = verify.verify(self.s, self.repo)
-        self.assertEqual(self.by(c, "todos", "token bucket").status, "stale")   # done by teammate
+        self.assertEqual(self.by(c, "todos", "token bucket").status, "unverified")   # no TODO markers left: not proof it is done
         self.assertEqual(self.by(c, "todos", "docs/limits.md").status, "ok")    # still missing
         self.assertEqual(self.by(c, "todos", "changelog").status, "unverified")
         self.assertFalse([x for x in c if "Add handler" in x.text])

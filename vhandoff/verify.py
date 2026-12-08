@@ -225,7 +225,7 @@ def verify(s, root):
                     if re.search(r"TODO|FIXME|NotImplemented", body):
                         status, why = "ok", f"{m} still contains a TODO/FIXME/NotImplemented marker"
                     else:
-                        status, why = "stale", f"{m} exists and has no TODO/FIXME markers left, probably done"
+                        status, why = "unverified", f"{m} exists and has no TODO/FIXME markers left; that does not prove the TODO is done"
                 else:
                     status, why = "unverified", f"{m} exists; whether the TODO is done cannot be told from the file"
                 break

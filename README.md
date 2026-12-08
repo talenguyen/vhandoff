@@ -48,7 +48,7 @@ From a clone (the skill is not in the wheel), copy `skill/vhandoff` to `~/.claud
 
 ## Limits (read these)
 
-- Claude Code and Codex CLI sessions. Both formats are undocumented and drift between versions: unknown records are skipped (and counted on stderr), resumed-session duplicates are dropped. Codex is covered for v0.100-style, v0.118+ and bare-item rollouts from synthetic fixtures only; no real rollout has been tried yet.
+- Claude Code and Codex CLI sessions. Both formats are undocumented and drift between versions: record types the parser does not know are skipped and summarised in one stderr line (`N of M records ... types`); `vhandoff --census` prints record-type counts only (no content, no paths) so a gap can be reported without sharing a session, resumed-session duplicates are dropped. Codex is covered for v0.100-style, v0.118+ and bare-item rollouts from synthetic fixtures only; no real rollout has been tried yet.
 - Very short edits (under 12 characters) are reported `unverified` unless they are absent from the file.
 - The TODO check is a heuristic. Decisions and failed approaches can never be verified.
 - The hooks are written against the public hook docs (stdin JSON: `transcript_path`, `cwd`, `source`; stdout `additionalContext`) and tested with simulated events, not yet inside a live Claude Code run. Tested on synthetic sessions so far, not yet on a wide range of real ones. Please open an issue with a redacted session that breaks it.

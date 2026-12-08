@@ -58,6 +58,8 @@ def main(argv=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--agent", choices=sorted(parsers.PARSERS), help="force the session format (default: auto-detect)")
     ap.add_argument("--plain", action="store_true", help="print the unverified baseline summary instead")
+    ap.add_argument("--census", action="store_true",
+                    help="print only record-type counts for the session (no content, no paths); safe to paste in a bug report")
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
     path = a.jsonl or find_latest_any(a.repo)
@@ -65,8 +67,14 @@ def main(argv=None):
         sys.stderr.write("vhandoff: no session file given and none found under ~/.claude/projects or ~/.codex/sessions for this repo\n")
         return 2
     s = parsers.parse(path, a.agent)
+    if a.census:
+        sys.stdout.write(render.census(s))
+        return 0
     if s.skipped:
-        sys.stderr.write(f"vhandoff: skipped {s.skipped} unrecognised session record(s); the format may have changed\n")
+        total = sum(s.types.values())
+        top = ", ".join(f"{k} x{n}" for k, n in sorted(s.unknown.items(), key=lambda kv: -kv[1])[:5])
+        sys.stderr.write(f"vhandoff: {s.skipped} of {total} records have types this version does not know ({top}); "
+                         "they were ignored. Run `vhandoff --census` and report the counts if the brief looks incomplete\n")
     sys.stdout.write(render.plain_summary(s) if a.plain else render.render(s, verify.verify(s, a.repo)))
     return 0
 

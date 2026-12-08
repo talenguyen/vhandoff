@@ -26,3 +26,15 @@ def plain_summary(s):
     out += ["", "Open TODOs:"] + [f"- {t['content']}" for t in s.todos if t.get("status") != "completed"]
     out += ["", "Notes:"] + [f"- {t}" for _, t in s.notes]
     return "\n".join(out) + "\n"
+
+
+def census(s):
+    """Content-free record census: labels and counts only (labels are sanitised in model.label)."""
+    total = sum(s.types.values())
+    out = [f"vhandoff census ({s.agent}): {total} records, {s.lines.get('total', 0)} lines, "
+           f"{s.lines.get('torn', 0)} torn, {s.lines.get('non_object', 0)} non-object",
+           f"unknown types: {sum(s.unknown.values())} records ({len(s.unknown)} types), "
+           f"{100.0 * sum(s.unknown.values()) / total:.1f}%" if total else "unknown types: 0"]
+    for k, n in sorted(s.types.items(), key=lambda kv: (-kv[1], kv[0])):
+        out.append(f"  {k}: {n}" + ("   <- unknown" if k.split("/")[0] in s.unknown or k in s.unknown else ""))
+    return "\n".join(out) + "\n"

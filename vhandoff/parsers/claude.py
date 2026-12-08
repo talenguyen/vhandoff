@@ -5,9 +5,20 @@ same uuid (deduped); one assistant message can span several lines (tool_use ids 
 user content may be a string or a list of blocks; tool_result content may be string or list.
 """
 import re
-from ..model import Session, Edit, Command, add_notes, read_jsonl, exit_failed_head, note_ts
+from ..model import Session, Edit, Command, add_notes, read_jsonl, exit_failed_head, note_ts, tally
 
 FILE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+# Top-level record types that carry no conversation the handoff needs. Skipped on purpose and
+# NOT counted as drift. Union of public parsers (claude-code-log, agentsview) and observed sessions;
+# the list is open-ended, so anything else is skipped, counted and shown by `vhandoff --census`.
+NON_CONVERSATION = {
+    "summary", "system", "file-history-snapshot", "queue-operation", "rate_limit_event", "tool_progress",
+    "result", "progress", "attachment", "permission-mode", "last-prompt", "custom-title", "agent-name",
+    "ai-title", "agent-setting", "pr-link", "cost-state", "mode", "worktree-state", "content-replacement",
+    "marble-origami-commit", "marble-origami-snapshot", "speculation-accept", "tag", "task-summary",
+}
+# records whose subtype is worth a census line (structural identifiers only, never content)
+_SUBTYPE_KEY = {"system": "subtype", "attachment": None, "progress": None, "queue-operation": "operation"}
 # user-role lines that are not the human talking
 _NOISE = re.compile(r"^\s*(<command-|<local-command|<system-reminder|Caveat:|\[Request interrupted)")
 
@@ -35,11 +46,36 @@ def _edit_pairs(name, inp):
     return [(inp.get("old_string", ""), inp.get("new_string", ""))]
 
 
+def _subtype(ev, kind):
+    """Structural subtype of a non-conversation record (system.subtype, attachment.type, ...)."""
+    if kind == "attachment" and isinstance(ev.get("attachment"), dict):
+        return ev["attachment"].get("type")
+    if kind == "progress" and isinstance(ev.get("data"), dict):
+        return ev["data"].get("type")
+    key = _SUBTYPE_KEY.get(kind)
+    v = ev.get(key) if key else None
+    return v if isinstance(v, str) else None
+
+
+def _user_kind(ev, blocks, content):
+    """Why a user-role record is (not) the human talking, so it is skipped on purpose."""
+    if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in blocks):
+        return "tool_result"
+    if ev.get("isCompactSummary"):
+        return "compact_summary"
+    if ev.get("isMeta"):
+        return "meta"
+    if ev.get("isSidechain"):
+        return "sidechain"
+    t = _text(content).strip()
+    return "noise" if t and _NOISE.match(t) else "prompt"
+
+
 def parse(path):
     s = Session(agent="claude")
     pending = {}                 # tool_use_id -> Command
     seen_uuid, seen_tool = set(), set()
-    for ev in read_jsonl(path):
+    for ev in read_jsonl(path, s.lines):
         uid = ev.get("uuid")
         if uid:
             if uid in seen_uuid:
@@ -47,10 +83,12 @@ def parse(path):
             seen_uuid.add(uid)
         kind = ev.get("type")
         if kind not in ("user", "assistant"):
-            if kind not in ("summary", "system", "file-history-snapshot", "queue-operation",
-                        "rate_limit_event", "tool_progress", "result", "progress", "attachment",
-                        "permission-mode", "last-prompt", "custom-title", "agent-name"):
+            sub = _subtype(ev, kind)
+            k = tally(s, kind if isinstance(kind, str) else "no-type", sub)
+            if kind not in NON_CONVERSATION:
                 s.skipped += 1
+                top = k.split("/")[0]
+                s.unknown[top] = s.unknown.get(top, 0) + 1
             continue
         ts = ev.get("timestamp", "")
         if isinstance(ts, str):
@@ -60,6 +98,7 @@ def parse(path):
         content = msg.get("content") if isinstance(msg, dict) else None
         if kind == "user":
             blocks = content if isinstance(content, list) else []
+            tally(s, "user", _user_kind(ev, blocks, content))
             for b in blocks:
                 if isinstance(b, dict) and b.get("type") == "tool_result":
                     cmd = pending.get(b.get("tool_use_id"))
@@ -73,7 +112,9 @@ def parse(path):
                 if t and not _NOISE.match(t):
                     s.goal = s.goal or t
                     s.last_user = t
-        elif isinstance(content, list):
+        else:
+            tally(s, "assistant", "sidechain" if ev.get("isSidechain") else None)
+        if kind == "assistant" and isinstance(content, list):
             for b in content:
                 if not isinstance(b, dict):
                     continue

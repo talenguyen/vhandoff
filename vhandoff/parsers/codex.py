@@ -11,7 +11,7 @@ Format notes (community-documented, unofficial, drifts between versions):
 """
 import json
 import re
-from ..model import Session, Edit, Command, add_notes, read_jsonl, exit_failed, note_ts
+from ..model import Session, Edit, Command, add_notes, read_jsonl, exit_failed, note_ts, tally, label
 
 _INJECTED = re.compile(r"^\s*(<environment_context|<user_instructions|<INSTRUCTIONS|# AGENTS\.md|<turn_aborted|<user_shell_command)")
 _PATCH_FILE = re.compile(r"^\*\*\* (Add|Update|Delete) File: (.+?)\s*$")
@@ -123,7 +123,7 @@ def parse(path):
     pending = {}          # call_id -> Command
     last_user_text = None
     version = ()
-    for ev in read_jsonl(path):
+    for ev in read_jsonl(path, s.lines):
         ts = ev.get("timestamp", "")
         if isinstance(ts, str):
             note_ts(s, ts)
@@ -131,6 +131,7 @@ def parse(path):
         p = _payload(ev)
         sub = p.get("type") if isinstance(p, dict) else None
         envelope = p is not ev
+        tally(s, kind if isinstance(kind, str) else None, sub if isinstance(sub, str) else None)
         if envelope and kind == "session_meta" or (not envelope and "instructions" in ev and "id" in ev):
             s.cwd = p.get("cwd") or s.cwd
             version = _version_tuple(p.get("cli_version"))
@@ -183,7 +184,10 @@ def parse(path):
                 if cid:
                     pending[cid] = c
             else:
-                s.skipped += 1 if name == "" else 0
+                if name == "":
+                    s.skipped += 1
+                    k = label(kind, sub)
+                    s.unknown[k] = s.unknown.get(k, 0) + 1
         elif sub == "exec_command_end" and kind == "event_msg":
             # newer Codex (protocol.rs ExecCommandEndEvent): call_id, exit_code, aggregated_output
             c = pending.get(p.get("call_id"))
@@ -201,4 +205,6 @@ def parse(path):
         elif kind not in ("response_item", "event_msg") and not envelope:
             if sub not in ("reasoning", None):
                 s.skipped += 1
+                k = label(kind, sub)
+                s.unknown[k] = s.unknown.get(k, 0) + 1
     return s
